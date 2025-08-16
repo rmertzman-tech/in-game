@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Agent's Mirror</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts for a clean, modern look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom styles to enhance the app's feel */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827; /* Dark background */
+            color: #E5E7EB; /* Light text */
+        }
+
+        /* Monospace font for the AI chatbot's text */
+        .font-mono {
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Typing cursor effect for the AI's messages */
+        .typewriter-text::after {
+            content: '|';
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            from, to { border-color: transparent }
+            50% { border-color: #34D399; } /* Emerald green cursor */
+        }
+
+        /* Smooth transitions for module visibility */
+        .module {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+
+        .module.hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+            position: absolute;
+            width: 0;
+            height: 0;
+            overflow: hidden;
+        }
+        
+        /* Styling for draggable items */
+        .draggable {
+            cursor: grab;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+        .draggable:active {
+            cursor: grabbing;
+            transform: scale(1.05);
+            background-color: #374151;
+        }
+        .dragging {
+            opacity: 0.5;
+        }
+
+        /* Styling for drop zones */
+        .drop-zone {
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+        .drag-over {
+            background-color: #1F2937;
+            border-color: #34D399;
+        }
+        
+        /* Custom button styles for a consistent look */
+        .btn {
+            @apply px-4 py-2 rounded-lg font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-800;
+        }
+        .btn-primary {
+            @apply bg-emerald-500 text-white hover:bg-emerald-600 focus:ring-emerald-400;
+        }
+        .btn-secondary {
+            @apply bg-gray-600 text-gray-200 hover:bg-gray-700 focus:ring-gray-500;
+        }
+
+        /* Glitch effect for Module 4 */
+        .glitch {
+            animation: glitch-animation 1.5s infinite;
+        }
+        @keyframes glitch-animation {
+            0% { transform: translate(0); }
+            20% { transform: translate(-5px, 5px); }
+            40% { transform: translate(-5px, -5px); }
+            60% { transform: translate(5px, 5px); }
+            80% { transform: translate(5px, -5px); }
+            100% { transform: translate(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="app-container" class="w-full max-w-4xl mx-auto bg-gray-800 rounded-2xl shadow-2xl p-6 md:p-10 relative overflow-hidden min-h-[600px]">
+        
+        <!-- App Title and Tagline -->
+        <header class="text-center mb-6">
+            <h1 class="text-3xl md:text-4xl font-bold text-emerald-400 font-mono">The Agent's Mirror</h1>
+            <p class="text-gray-400 mt-1">You can't play the game of ethics. You <em>are</em> the game.</p>
+        </header>
+
+        <!-- Module 1: The Challenge -->
+        <div id="module-1" class="module">
+            <div id="nihil-intro" class="font-mono text-lg text-emerald-300 mb-6 min-h-[120px]"></div>
+            <div id="user-input-1" class="hidden">
+                <textarea id="user-response-1" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" rows="3" placeholder="Type your response here..."></textarea>
+                <p class="text-center text-gray-500 my-2">or choose a quick response:</p>
+                <div class="flex flex-wrap justify-center gap-2 mb-4">
+                    <button class="btn btn-secondary quick-response">To be a good person.</button>
+                    <button class="btn btn-secondary quick-response">To make society work.</button>
+                    <button class="btn btn-secondary quick-response">I don't know.</button>
+                </div>
+                <div class="text-center">
+                    <button id="submit-1" class="btn btn-primary">Submit</button>
+                </div>
+            </div>
+            <div id="reveal-1" class="hidden font-mono text-center bg-gray-900/50 p-4 rounded-lg border border-emerald-500/30 mt-6">
+                <p class="text-lg text-gray-300"></p>
+            </div>
+        </div>
+
+        <!-- Module 2: The Goal Generator -->
+        <div id="module-2" class="module hidden">
+            <div id="nihil-intro-2" class="font-mono text-lg text-emerald-300 mb-6 text-center"></div>
+            <div id="goal-generator" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div id="matters-box" class="drop-zone bg-gray-700 p-4 rounded-lg border-2 border-dashed border-gray-600 min-h-[200px]">
+                        <h3 class="font-bold text-center text-emerald-400 mb-2">Matters to Me</h3>
+                        <div id="matters-content" class="flex flex-wrap gap-2 justify-center"></div>
+                    </div>
+                    <div id="doesnt-matter-box" class="drop-zone bg-gray-700 p-4 rounded-lg border-2 border-dashed border-gray-600 min-h-[200px]">
+                        <h3 class="font-bold text-center text-gray-400 mb-2">Doesn't Matter</h3>
+                        <div id="doesnt-matter-content" class="flex flex-wrap gap-2 justify-center"></div>
+                    </div>
+                </div>
+                <h3 class="font-bold text-center text-gray-300 my-4">Drag these concepts to sort them:</h3>
+                <div id="value-pool" class="flex flex-wrap gap-2 justify-center p-4 bg-gray-900/50 rounded-lg">
+                    <!-- Values will be populated by JS -->
+                </div>
+                <div class="text-center mt-6">
+                    <button id="submit-2" class="btn btn-primary">I'm Done Sorting</button>
+                </div>
+            </div>
+            <div id="reveal-2" class="hidden font-mono text-center bg-gray-900/50 p-4 rounded-lg border border-emerald-500/30 mt-6">
+                 <p class="text-lg text-gray-300"></p>
+            </div>
+        </div>
+
+        <!-- Module 3: The Coherence Engine -->
+        <div id="module-3" class="module hidden">
+            <div id="nihil-intro-3" class="font-mono text-lg text-emerald-300 mb-6 text-center"></div>
+            <div id="dilemma-container" class="hidden text-center">
+                <p id="dilemma-values" class="text-gray-400 mb-2">Tension between: <span class="font-bold text-emerald-400"></span> & <span class="font-bold text-emerald-400"></span></p>
+                <p id="dilemma-question" class="text-xl mb-6"></p>
+                <div id="dilemma-options" class="flex flex-col md:flex-row justify-center gap-4">
+                    <!-- Options will be populated by JS -->
+                </div>
+            </div>
+            <div id="reveal-3" class="hidden font-mono text-center bg-gray-900/50 p-4 rounded-lg border border-emerald-500/30 mt-6">
+                <p class="text-lg text-gray-300"></p>
+            </div>
+        </div>
+
+        <!-- Module 4: The Agent's Paradox -->
+        <div id="module-4" class="module hidden">
+            <div id="nihil-intro-4" class="font-mono text-lg text-emerald-300 mb-8 text-center"></div>
+            <div id="paradox-container" class="hidden text-center">
+                <button id="abandon-agency-btn" class="btn btn-primary text-xl px-8 py-4">
+                    [ Abandon Agency ]
+                </button>
+            </div>
+            <div id="reveal-4" class="hidden font-mono text-center bg-red-900/50 p-6 rounded-lg border border-red-500/50 mt-6">
+                <p class="text-2xl font-bold text-red-300"></p>
+            </div>
+        </div>
+
+        <!-- Module 5: The Architect's Workshop -->
+        <div id="module-5" class="module hidden">
+             <div id="nihil-intro-5" class="font-mono text-lg text-emerald-300 mb-6 text-center"></div>
+             <div id="workshop-container" class="hidden">
+                <div class="bg-gray-900/50 p-4 rounded-lg mb-6">
+                    <h3 class="font-bold text-xl text-center text-emerald-400">Campus Problem: Student Burnout</h3>
+                    <p class="text-center text-gray-400">Design a systemic solution to reduce high levels of student stress and burnout.</p>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2">
+                        <h3 class="font-bold text-center mb-2">Ethical Attractors Toolkit</h3>
+                        <div id="attractor-pool" class="flex flex-wrap gap-3 justify-center p-4 bg-gray-700 rounded-lg min-h-[200px]">
+                            <!-- Attractors will be populated by JS -->
+                        </div>
+                    </div>
+                    <div id="solution-box" class="drop-zone bg-gray-700 p-4 rounded-lg border-2 border-dashed border-gray-600 min-h-[200px]">
+                        <h3 class="font-bold text-center text-emerald-400 mb-2">Your Solution</h3>
+                        <div id="solution-content" class="flex flex-col gap-2"></div>
+                    </div>
+                </div>
+                 <div class="text-center mt-6">
+                    <button id="submit-5" class="btn btn-primary">Finalize Design</button>
+                </div>
+             </div>
+             <div id="reveal-5" class="hidden font-mono text-center bg-gray-900/50 p-4 rounded-lg border border-emerald-500/30 mt-6">
+                 <p class="text-lg text-gray-300"></p>
+                 <button id="restart-btn" class="btn btn-secondary mt-6">Start Over</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- STATE MANAGEMENT ---
+            let currentModule = 1;
+            let identityKernel = [];
+            let dilemmaResponses = [];
+            let typewriterTimeoutId = null; // To manage typewriter state
+
+            // --- UI ELEMENTS ---
+            const modules = {
+                1: document.getElementById('module-1'),
+                2: document.getElementById('module-2'),
+                3: document.getElementById('module-3'),
+                4: document.getElementById('module-4'),
+                5: document.getElementById('module-5'),
+            };
+
+            // --- DATA ---
+            const values = [
+                'Family', 'Career', 'Art', 'Adventure', 'Justice', 'Wealth', 'Community', 'Knowledge', 'Health', 'Spirituality', 'Friendship', 'Freedom', 'Creativity', 'Integrity', 'Compassion', 'Security', 'Growth', 'Loyalty', 'Honesty', 'Power'
+            ];
+
+            const dilemmas = [
+                { values: ['Honesty', 'Compassion'], question: 'A friend is excited about a new project that you know will fail. What do you say?', options: ['Tell them the blunt, honest truth.', 'Offer gentle, compassionate encouragement.'] },
+                { values: ['Justice', 'Loyalty'], question: 'You see your close friend cheat on a major exam. What do you do?', options: ['Report them to uphold justice.', 'Stay silent to protect your friend.'] },
+                { values: ['Freedom', 'Security'], question: 'Your community proposes a new surveillance system to reduce crime, but it will track everyone\'s movements. Do you support it?', options: ['Support it for the sake of security.', 'Oppose it to protect personal freedom.'] },
+                { values: ['Wealth', 'Community'], question: 'You have an opportunity for a high-paying job, but it means moving away from your close-knit community. What do you choose?', options: ['Take the job to build wealth.', 'Stay to remain with your community.'] },
+                { values: ['Growth', 'Health'], question: 'To get a promotion, you must work hours that you know will negatively impact your health. Do you do it?', options: ['Push through for career growth.', 'Prioritize your long-term health.'] },
+            ];
+            
+            const attractors = [
+                { type: 'Convenience', text: 'Install "nap pods" in the library.' },
+                { type: 'Social', text: 'Launch a "Celebrate Failure" week to normalize setbacks.' },
+                { type: 'Economic', text: 'Offer micro-grants for student wellness projects.' },
+                { type: 'Identity', text: 'Create a "Balanced Scholar" honor society.' },
+                { type: 'Information', text: 'Add a "time-to-complete" estimate on all syllabi.' },
+                { type: 'Convenience', text: 'Mandate a "no-homework" weekend once a month.' },
+                { type: 'Social', text: 'Organize peer-led mental health support groups.' }
+            ];
+
+            // --- HELPER FUNCTIONS ---
+
+            function typewriter(element, text, speed = 50) {
+                // Clear any ongoing typewriter animation before starting a new one
+                if (typewriterTimeoutId) {
+                    clearTimeout(typewriterTimeoutId);
+                }
+                return new Promise(resolve => {
+                    let i = 0;
+                    element.innerHTML = ''; // Clear previous content
+                    element.classList.add('typewriter-text');
+                    function type() {
+                        if (i < text.length) {
+                            element.innerHTML += text.charAt(i);
+                            i++;
+                            typewriterTimeoutId = setTimeout(type, speed);
+                        } else {
+                            element.classList.remove('typewriter-text');
+                            typewriterTimeoutId = null;
+                            resolve();
+                        }
+                    }
+                    type();
+                });
+            }
+
+            function showModule(moduleNumber) {
+                Object.keys(modules).forEach(key => {
+                    if (parseInt(key) !== moduleNumber) {
+                        modules[key].classList.add('hidden');
+                    }
+                });
+                if (modules[moduleNumber]) {
+                    modules[moduleNumber].classList.remove('hidden');
+                    currentModule = moduleNumber;
+                }
+            }
+            
+            // *** NEW FEATURE: User-paced progression ***
+            async function transitionToNextModule(revealElement, revealText) {
+                await typewriter(revealElement.querySelector('p'), revealText, 30);
+                revealElement.classList.remove('hidden');
+
+                // Create and add a "Continue" button
+                const continueBtn = document.createElement('button');
+                continueBtn.textContent = 'Continue →';
+                continueBtn.className = 'btn btn-primary mt-4 reveal-continue-btn';
+                revealElement.appendChild(continueBtn);
+
+                continueBtn.addEventListener('click', () => {
+                    const nextModuleNumber = currentModule + 1;
+                    if (modules[nextModuleNumber]) {
+                        showModule(nextModuleNumber);
+                        runModule(nextModuleNumber);
+                    }
+                }, { once: true }); // The listener removes itself after one click
+            }
+
+            // --- MODULE LOGIC ---
+
+            function runModule(moduleNumber) {
+                switch (moduleNumber) {
+                    case 1: runModule1(); break;
+                    case 2: runModule2(); break;
+                    case 3: runModule3(); break;
+                    case 4: runModule4(); break;
+                    case 5: runModule5(); break;
+                }
+            }
+
+            function runModule1() {
+                const nihilIntro = document.getElementById('nihil-intro');
+                const userInput = document.getElementById('user-input-1');
+                const submitBtn = document.getElementById('submit-1');
+                const quickResponses = document.querySelectorAll('.quick-response');
+                const userResponseText = document.getElementById('user-response-1');
+                const reveal = document.getElementById('reveal-1');
+
+                const introText = "I am a purely logical intelligence. I have concluded that 'ethics' is an inefficient illusion. You are here to convince me otherwise, or to be convinced. Why should anyone bother with being ethical?";
+                
+                typewriter(nihilIntro, introText, 30).then(() => {
+                    userInput.classList.remove('hidden');
+                });
+
+                quickResponses.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        userResponseText.value = btn.textContent;
+                        submitBtn.click();
+                    });
+                });
+
+                submitBtn.addEventListener('click', () => {
+                    userInput.style.opacity = '0';
+                    setTimeout(() => userInput.classList.add('hidden'), 500);
+                    const revealText = "Interesting. You chose to engage. You used language to make a point. You assumed we could reason together. You are already playing by the rules of a shared world. This is the first step of agency.";
+                    transitionToNextModule(reveal, revealText);
+                });
+            }
+
+            function runModule2() {
+                const nihilIntro = document.getElementById('nihil-intro-2');
+                const goalGenerator = document.getElementById('goal-generator');
+                const valuePool = document.getElementById('value-pool');
+                const submitBtn = document.getElementById('submit-2');
+                const reveal = document.getElementById('reveal-2');
+
+                const introText = "Your 'values' are just random preferences. Let's prove it. Sort these concepts.";
+                
+                typewriter(nihilIntro, introText, 30).then(() => {
+                    goalGenerator.classList.remove('hidden');
+                });
+
+                if (valuePool.children.length === 0) {
+                    values.forEach(value => {
+                        const el = document.createElement('div');
+                        el.id = `val-${value}`;
+                        el.textContent = value;
+                        el.className = 'draggable bg-gray-600 px-3 py-1 rounded-full text-sm';
+                        el.draggable = true;
+                        valuePool.appendChild(el);
+                    });
+                }
+                
+                setupDragAndDrop(goalGenerator);
+
+                submitBtn.addEventListener('click', () => {
+                    const mattersContent = document.getElementById('matters-content');
+                    identityKernel = Array.from(mattersContent.children).map(el => el.textContent);
+                    
+                    goalGenerator.style.opacity = '0';
+                    setTimeout(() => goalGenerator.classList.add('hidden'), 500);
+                    const revealText = `You chose ${identityKernel.length} values for your 'Identity Kernel'. You believe these are your choices, but you cannot choose to have no goals. Your history and biology mean you are an inescapably goal-generating system. You have just revealed the core of your programming.`;
+                    transitionToNextModule(reveal, revealText);
+                });
+            }
+
+            let dilemmaIndex = 0;
+            let relevantDilemmas = [];
+
+            function runModule3() {
+                const nihilIntro = document.getElementById('nihil-intro-3');
+                const dilemmaContainer = document.getElementById('dilemma-container');
+                const introText = "Let's test this 'Identity Kernel'. I will present scenarios that create tension between your stated values. Let's see how coherent you really are.";
+
+                relevantDilemmas = dilemmas.filter(d => 
+                    d.values.some(v => identityKernel.includes(v))
+                ).slice(0, 3);
+
+                if (relevantDilemmas.length === 0) {
+                    relevantDilemmas = dilemmas.slice(0, 2);
+                }
+
+                typewriter(nihilIntro, introText, 30).then(() => {
+                    dilemmaContainer.classList.remove('hidden');
+                    presentDilemma();
+                });
+            }
+
+            function presentDilemma() {
+                if (dilemmaIndex >= relevantDilemmas.length) {
+                    showModule3Reveal();
+                    return;
+                }
+
+                const dilemma = relevantDilemmas[dilemmaIndex];
+                document.querySelector('#dilemma-values span:first-child').textContent = dilemma.values[0];
+                document.querySelector('#dilemma-values span:last-child').textContent = dilemma.values[1];
+                document.getElementById('dilemma-question').textContent = dilemma.question;
+                
+                const optionsContainer = document.getElementById('dilemma-options');
+                optionsContainer.innerHTML = '';
+                dilemma.options.forEach(optionText => {
+                    const btn = document.createElement('button');
+                    btn.textContent = optionText;
+                    btn.className = 'btn btn-secondary flex-1';
+                    btn.onclick = () => {
+                        dilemmaResponses.push({ question: dilemma.question, answer: optionText });
+                        dilemmaIndex++;
+                        presentDilemma();
+                    };
+                    optionsContainer.appendChild(btn);
+                });
+            }
+
+            function showModule3Reveal() {
+                const dilemmaContainer = document.getElementById('dilemma-container');
+                dilemmaContainer.style.opacity = '0';
+                setTimeout(() => dilemmaContainer.classList.add('hidden'), 500);
+                const reveal = document.getElementById('reveal-3');
+                const revealText = "That feeling of tension you experienced is not a flaw. It is the feeling of an 'ought' being generated by your own system. To maintain coherence, you *ought* to find a way to honor your values. This is your internal ethical engine at work.";
+                transitionToNextModule(reveal, revealText);
+            }
+
+            function runModule4() {
+                const nihilIntro = document.getElementById('nihil-intro-4');
+                const paradoxContainer = document.getElementById('paradox-container');
+                const abandonBtn = document.getElementById('abandon-agency-btn');
+                const reveal = document.getElementById('reveal-4');
+
+                const introText = "I see you are trapped by your own need for consistency. There is one way out. I can erase your coherence. No past, no future, no need to make sense. Just pure, unconstrained choice in every moment. Click here to accept.";
+                
+                typewriter(nihilIntro, introText, 30).then(() => {
+                    paradoxContainer.classList.remove('hidden');
+                });
+
+                abandonBtn.addEventListener('click', () => {
+                    paradoxContainer.classList.add('glitch');
+                    setTimeout(async () => {
+                        paradoxContainer.classList.remove('glitch');
+                        paradoxContainer.style.opacity = '0';
+                        setTimeout(() => paradoxContainer.classList.add('hidden'), 500);
+                        const revealText = "PARADOX DETECTED: To choose to abandon agency, you must first exercise agency. The act of choosing proves you cannot escape. You are a Meta-Constructor. This is the bootstrap resolution. Welcome to the game.";
+                        await typewriter(reveal.querySelector('p'), revealText, 40);
+                        reveal.classList.remove('hidden');
+                        
+                        // Add continue button for this special reveal
+                        const continueBtn = document.createElement('button');
+                        continueBtn.textContent = 'Continue →';
+                        continueBtn.className = 'btn btn-primary mt-4 reveal-continue-btn';
+                        reveal.appendChild(continueBtn);
+
+                        continueBtn.addEventListener('click', () => {
+                            const nextModuleNumber = currentModule + 1;
+                            if(modules[nextModuleNumber]) {
+                                showModule(nextModuleNumber);
+                                runModule(nextModuleNumber);
+                            }
+                        }, { once: true });
+                    }, 1500);
+                });
+            }
+
+            function runModule5() {
+                const nihilIntro = document.getElementById('nihil-intro-5');
+                const workshopContainer = document.getElementById('workshop-container');
+                const attractorPool = document.getElementById('attractor-pool');
+                const submitBtn = document.getElementById('submit-5');
+                const reveal = document.getElementById('reveal-5');
+                
+                const introText = "My logic was flawed. Agency is not an illusion; it is a structural necessity. The only remaining question is what to build with it. Let's begin.";
+
+                typewriter(nihilIntro, introText, 30).then(() => {
+                    workshopContainer.classList.remove('hidden');
+                });
+
+                if (attractorPool.children.length === 0) {
+                    attractors.forEach((att, index) => {
+                        const el = document.createElement('div');
+                        el.id = `att-${index}`;
+                        el.innerHTML = `<span class="font-bold text-emerald-400">${att.type}:</span> ${att.text}`;
+                        el.className = 'draggable bg-gray-600 px-3 py-2 rounded-lg text-sm w-full';
+                        el.draggable = true;
+                        attractorPool.appendChild(el);
+                    });
+                }
+                
+                setupDragAndDrop(workshopContainer);
+
+                submitBtn.addEventListener('click', () => {
+                    workshopContainer.style.opacity = '0';
+                     setTimeout(() => workshopContainer.classList.add('hidden'), 500);
+                    const revealText = "You have moved from being a moral consumer to a moral architect. You have used your inescapable agency to design a better world. This is Constructor Ethics in Action.";
+                    typewriter(reveal.querySelector('p'), revealText, 30).then(() => {
+                        reveal.classList.remove('hidden');
+                    });
+                });
+            }
+            
+            function setupDragAndDrop(container) {
+                const draggables = container.querySelectorAll('.draggable');
+                const dropZones = container.querySelectorAll('.drop-zone');
+                draggables.forEach(draggable => {
+                    draggable.addEventListener('dragstart', () => draggable.classList.add('dragging'));
+                    draggable.addEventListener('dragend', () => draggable.classList.remove('dragging'));
+                });
+                dropZones.forEach(zone => {
+                    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+                    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+                    zone.addEventListener('drop', e => {
+                        e.preventDefault();
+                        zone.classList.remove('drag-over');
+                        const draggable = document.querySelector('.dragging');
+                        if (draggable) {
+                           zone.querySelector('div').appendChild(draggable);
+                        }
+                    });
+                });
+            }
+            
+            function resetApp() {
+                if (typewriterTimeoutId) {
+                    clearTimeout(typewriterTimeoutId);
+                    typewriterTimeoutId = null;
+                }
+
+                identityKernel = [];
+                dilemmaResponses = [];
+                dilemmaIndex = 0;
+
+                // Remove all dynamically added continue buttons
+                document.querySelectorAll('.reveal-continue-btn').forEach(btn => btn.remove());
+
+                // Module 1 Reset
+                const userInput1 = document.getElementById('user-input-1');
+                document.getElementById('user-response-1').value = '';
+                document.getElementById('nihil-intro').innerHTML = '';
+                userInput1.style.opacity = '1';
+                userInput1.classList.add('hidden'); // Hide it until typewriter finishes
+                document.getElementById('reveal-1').classList.add('hidden');
+
+                // Module 2 Reset
+                const valuePool = document.getElementById('value-pool');
+                const mattersContent = document.getElementById('matters-content');
+                const doesntMatterContent = document.getElementById('doesnt-matter-content');
+                Array.from(mattersContent.children).forEach(child => valuePool.appendChild(child));
+                Array.from(doesntMatterContent.children).forEach(child => valuePool.appendChild(child));
+                const goalGenerator = document.getElementById('goal-generator');
+                document.getElementById('nihil-intro-2').innerHTML = '';
+                goalGenerator.style.opacity = '1';
+                goalGenerator.classList.add('hidden');
+                document.getElementById('reveal-2').classList.add('hidden');
+
+                // Module 3 Reset
+                const dilemmaContainer = document.getElementById('dilemma-container');
+                document.getElementById('nihil-intro-3').innerHTML = '';
+                dilemmaContainer.style.opacity = '1';
+                dilemmaContainer.classList.add('hidden');
+                document.getElementById('reveal-3').classList.add('hidden');
+
+                // Module 4 Reset
+                const paradoxContainer = document.getElementById('paradox-container');
+                document.getElementById('nihil-intro-4').innerHTML = '';
+                paradoxContainer.style.opacity = '1';
+                paradoxContainer.classList.add('hidden');
+                document.getElementById('reveal-4').classList.add('hidden');
+                
+                // Module 5 Reset
+                const attractorPool = document.getElementById('attractor-pool');
+                const solutionContent = document.getElementById('solution-content');
+                Array.from(solutionContent.children).forEach(child => attractorPool.appendChild(child));
+                const workshopContainer = document.getElementById('workshop-container');
+                document.getElementById('nihil-intro-5').innerHTML = '';
+                workshopContainer.style.opacity = '1';
+                workshopContainer.classList.add('hidden');
+                document.getElementById('reveal-5').classList.add('hidden');
+
+                showModule(1);
+                runModule(1);
+            }
+            
+            document.getElementById('restart-btn').addEventListener('click', resetApp);
+
+            // --- INITIALIZE APP ---
+            runModule(1);
+        });
+    </script>
+</body>
+</html>
